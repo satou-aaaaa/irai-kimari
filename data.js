@@ -73,6 +73,8 @@
     } else wrong = pickN(R, cand, k);
     return shuffle(R, [ans, ...wrong]);
   }
+  // 正解の「いつでも」だけが目立たないよう、まちがいにも「いつでも」を入れた（2026-12-23 おもしろさの見直し）。過去の日は変えないので、この日より前は前の選び肢のまま
+  const NEW_WORD = "2026-12-24";
   const pick = (R, a) => a[ri(R, 0, a.length - 1)];
   const KINDS = [];
   const K = (id, lv, grp, media, name, look, key, why, src, make) => KINDS.push({ id, lv, grp, media, name, look, key, why, src, make });
@@ -97,8 +99,8 @@
       return { q: `${WHO[w]}は友だちに「${TASK[x]}」をしてもらうよう頼んだ。報酬の話は何もしていない。友だちは手続きを終えた。友だちは？`, opts: o, ans, v: `${x}.${w}:${o.join(".")}`, a: {} }; });
   K("itsudemo", 0, "owari", "owari", "委任はいつでもやめられる", "手続きを頼む約束を、どちらがやめたいかを見ます。", "手続きを頼む約束（委任）は、頼んだ人からも、引き受けた人からも、いつでもやめられます。",
     "委任は、各当事者がいつでもその解除をすることができます（民法 第651条第1項）。", ["m651"],
-    (R, lv) => { const w = ri(R, 0, 3), x = ri(R, 0, TASK.length - 1), t = ri(R, 0, 1), ans = "いつでもやめられる",
-        o = choose(R, lv, ans, ["終わるまでやめられない", "相手が許したときだけやめられる", "1年たつまでやめられない", "裁判所の許しがいる"]);
+    (R, lv, date) => { const w = ri(R, 0, 3), x = ri(R, 0, TASK.length - 1), t = ri(R, 0, 1), ans = "いつでもやめられる",
+        o = choose(R, lv, ans, ["終わるまでやめられない", "相手が許したときだけやめられる", "1年たつまでやめられない", "裁判所の許しがいる", ...(date < NEW_WORD ? [] : ["頼んだ人だけがいつでもやめられる", "引き受けた人だけがいつでもやめられる"])]);
       return { q: `${WHO[w]}は「${TASK[x]}」を${t ? "知り合いに頼んだ。でも、自分でやることにした" : "頼まれて引き受けた。でも、忙しくなった"}。${WHO[w]}はこの約束を？`, opts: o, ans, v: `${x}.${t}.${w}:${o.join(".")}`, a: {} }; });
   K("tsukau", 0, "azukeru", "azukeru", "預かった物を勝手に使わない", "預けた人が使ってよいと言ったかを見ます。", "物を預かった人は、預けた人の許しがなければ、その物を使えません。",
     "受寄者は、寄託者の承諾を得なければ、寄託物を使用することができません（民法 第658条第1項）。", ["m658"],
@@ -216,7 +218,7 @@
   function make(tag) {
     const [kind] = String(tag).split("|"), k = Object.prototype.hasOwnProperty.call(BY, kind) ? BY[kind] : null;
     if (!k) return null;
-    const p = k.make(rng(seedOf(tag)), k.lv);
+    const dm = /\|(\d{4}-\d{2}-\d{2})/.exec(String(tag)), p = k.make(rng(seedOf(tag)), k.lv, dm ? dm[1] : "9999-12-31");
     return { tag, kind, lv: k.lv, name: k.name, look: k.look, key: k.key, why: k.why, grp: k.grp, gwhy: GRP_WHY[k.grp], media: MEDIA[k.media], type: "act", rev: false, src: k.src.map((s) => SRC[s]), ...p };
   }
   const keyOf = (P) => `${P.kind}:${P.q}:${P.opts.slice().sort().join("/")}`;
